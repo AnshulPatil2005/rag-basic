@@ -1,20 +1,27 @@
-from sqlalchemy import create_async_engine
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
 from dotenv import load_dotenv
 import os
+
 load_dotenv()
-DATABASE_URL=os.getenv("DATABASE_URL")
 
-engine = create_async_engine(DATABASE_URL)
-AsyncSessionLocal=sessionmaker(autocommit=False,autoflush=False,bind=engine)
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-Base=declarative_base()
+engine = create_engine(DATABASE_URL)
 
-async def get_session():
-    async with AsyncSessionLocal() as session:
-        yield session
-    
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+Base = declarative_base()
 
 
-
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

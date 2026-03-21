@@ -7,10 +7,10 @@ class UserCreate(BaseModel):#registeration
     password: str
 
 class UserResponse(BaseModel):
-    created_at: datatime
+    created_at: datetime
 
     class Config:
-        from_attributes =True
+        from_attributes = True
 
 class Token(BaseModel):
     access_token: str
@@ -25,17 +25,17 @@ class DocumentResponse(BaseModel):#back after uploading
     id: int
     filename:str
     file_size: int
-    created_at: datatime
+    created_at: datetime
     owner_id: int
 
 
 class Config:
-    from_attributes =True
+    from_attributes = True
 
 
 class ChatRequest(BaseModel):
     question: str
-    document_id: Optional[int]=None
+    document_id: Optional[int] = None
 
 
 class ChatResponse(BaseModel):

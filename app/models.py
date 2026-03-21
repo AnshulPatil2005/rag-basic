@@ -1,7 +1,8 @@
-from sqlalchemy import Integer,String , ForeignKey,Column,DataTime,Text
+from sqlalchemy import Integer,String , ForeignKey,Column,DateTime,Text
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
+from pgvector.sqlalchemy import Vector
 
 class Base(DeclarativeBase):
     pass
@@ -24,7 +25,7 @@ class User(Base):
     id =Column(Integer,primary_key=True,nullable=False)
     email=Column(String,nullable=False,unique=True)
     password=Column(String,nullable=False)
-    created_at=Column(DataTime(timezone=True),server_default=func.now())
+    created_at=Column(DateTime(timezone=True),server_default=func.now())
 
 class Chunk(Base):
     __tablename__="chunks"
