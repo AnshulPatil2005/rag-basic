@@ -33,6 +33,9 @@ class Chunk(Base):
     text=Column(Text,nullable=False)
     chunk_idx=Column(Integer,nullable=False)
     embedding =Column(Vector(768))
+    chunk_index = Column(Integer)
+    chunk_start = Column(Integer)
+    chunk_end=Column(Integer)
 
     
 
