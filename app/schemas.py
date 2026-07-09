@@ -21,16 +21,15 @@ class TokenData(BaseModel):
     id:Optional[int]=None
 
 
-class DocumentResponse(BaseModel):#back after uploading
+class DocumentResponse(BaseModel):
     id: int
-    filename:str
+    filename: str
     file_size: int
     created_at: datetime
     owner_id: int
 
-
-class Config:
-    from_attributes = True
+    class Config:
+        from_attributes = True
 
 
 class ChatRequest(BaseModel):

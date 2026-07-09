@@ -27,8 +27,8 @@ async def upload_pdf(file:UploadFile,
     new_document = models.Document(
         filename=file.filename,
         file_size=len(file_bytes),
-        ower_id=current_user.id
-                )
+        owner_id=current_user.id
+    )
     db.add(new_document)
     db.commit()
     db.refresh(new_document)
@@ -38,16 +38,16 @@ async def upload_pdf(file:UploadFile,
     for index, chunk_text in enumerate(chunks):
         embedding=get_embedding(chunk_text)
 
-        chunk=models.Chunk(
+        chunk = models.Chunk(
             text=chunk_text,
             chunk_index=index,
             embedding=embedding,
             document_id=new_document.id
         )
         db.add(chunk)
-        db.commit()
 
-        return new_document
+    db.commit()
+    return new_document
 @router.get("/", response_model=List[schemas.DocumentResponse])
 def get_documents(
     db: Annotated[Session,Depends(get_db)],
@@ -58,7 +58,7 @@ def get_documents(
     
     ).all()
     return documents
-@router.delete("{document_id}",status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_document(
     document_id: int,
     db: Annotated[Session,Depends(get_db)],
