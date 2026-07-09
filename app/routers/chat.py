@@ -1,79 +1,61 @@
-from datetime import timedelta
-from typing import Annotated
-from fastapi import APIRouter,Depends,HTTPException,status
-from fastapi.security import OAuth2PasswordRequestForm
+from typing import Annotated, List
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
 from .. import models, schemas, oauth2
 from ..database import get_db
 from ..services.rag_service import get_answer
+
 router = APIRouter(
-    prefix="/auth",
-    tags=["Authentication"]
+    prefix="/chat",
+    tags=["Chat"]
 )
 
-@router.post("/register",response_model=schemas.UserResponse)
-def register(
-    user:schemas.UserCreate,
-    db: Annotated[Session,Depends(get_db)]
 
+@router.post("/ask", response_model=schemas.ChatResponse)
+def ask_question(
+    request: schemas.ChatRequest,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.User, Depends(oauth2.get_current_user)]
 ):
-    existing_user = db.query(models.User).filter(
-        models.User.email==user.email
-    ).first()
-
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email is already registered"
-        )
-    
-    hashed_password = utils.hash_password(user.password)
-
-
-    new_user = models.User(
-        email=user.email,
-        password=hashed_password
+    result = get_answer(
+        question=request.question,
+        db=db,
+        document_id=request.document_id
     )
-    db.add(new_user)
+
+    conversation = models.Conversation(
+        question=request.question,
+        answer=result["answer"],
+        sources="|".join(result.get("sources", [])),
+        user_id=current_user.id,
+        document_id=request.document_id
+    )
+    db.add(conversation)
     db.commit()
-    db.refresh(new_user)
 
-    return new_user
+    return schemas.ChatResponse(
+        question=request.question,
+        answer=result["answer"],
+        sources=result.get("sources", [])
+    )
 
-@router.post("/login",response_model=schemas.Token)
-def login(
-    form_data:Annotated[OAuth2PasswordRequestForm,Depends()],
-    db: Annotated[Session,Depends(get_db)]
+
+@router.get("/history", response_model=List[schemas.ChatResponse])
+def get_history(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.User, Depends(oauth2.get_current_user)]
 ):
-    user=db.query(models.User).filter(
-        models.User.email == form_data.username
-    ).first()
+    conversations = db.query(models.Conversation).filter(
+        models.Conversation.user_id == current_user.id
+    ).order_by(models.Conversation.created_at.desc()).limit(50).all()
 
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            details="Incorrect email or password",
-            headers={"WWW-Authenticate":"Bearer"}
+    return [
+        schemas.ChatResponse(
+            question=c.question,
+            answer=c.answer,
+            sources=c.sources.split("|") if c.sources else []
         )
-    
-    if not utils.verify_password(form_data.password,user.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            details="Incorrect email or password",
-            headers={"WWW-Authenticate":"Bearer"}
-        )
-    
-    access_token_expires= timedelta(
-        minutes=oauth2.ACCESS_TOKEN_EXPIRE_MINUTES
-    )
-    access_token=oauth2.create_access_token(
-        data={"sub": str(user.id)},
-        expires_delta=access_token_expires
-    )
-    return schemas.Token(
-        access_token=access_token,
-        token_type="bearer"
-    )
-
-    
-
+        for c in conversations
+    ]

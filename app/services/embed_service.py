@@ -41,17 +41,15 @@ def get_embedding(text: str)->List[float]:
             f"Embedding failed.Is Ollama running and is" 
             f"'{EMBED_MODEL}'pulled ? Original error: {e}"
         )from e
-def get_embeddings_batch(texts: List[str])->List[List[float]]:
-
+def get_embeddings_batch(texts: List[str]) -> List[List[float]]:
     embeddings = []
 
-    for i,text in enumerate(texts):
+    for i, text in enumerate(texts):
         try:
-                embedding = get_embedding(text)
-                embeddings.append(embedding)
+            embedding = get_embedding(text)
+            embeddings.append(embedding)
         except Exception as e:
-                logger.error(f"Failed to embed chunk {i}: {e}")
+            logger.error(f"Failed to embed chunk {i}: {e}")
+            embeddings.append([0.0] * 768)
 
-                embeddings.append([0.0]*768)
-            
     return embeddings

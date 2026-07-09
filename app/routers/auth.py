@@ -8,21 +8,46 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, utils, oauth2
 from ..database import get_db
 
-router = APIRouter()
+router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.post("/register", response_model=schemas.UserResponse)
+def register(
+    user: schemas.UserCreate,
+    db: Annotated[Session, Depends(get_db)]
+):
+    existing_user = db.query(models.User).filter(
+        models.User.email == user.email
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email is already registered"
+        )
+
+    hashed_password = utils.hash_password(user.password)
+
+    new_user = models.User(
+        email=user.email,
+        password=hashed_password
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return new_user
 
 
 @router.post("/login", response_model=schemas.Token)
-async def login(
+def login(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
-
-    # find user
     user = db.query(models.User).filter(
         models.User.email == form_data.username
     ).first()
 
-    
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -30,7 +55,6 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-  
     if not utils.verify_password(form_data.password, user.password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -38,8 +62,7 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # create token
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token_expires = timedelta(minutes=oauth2.ACCESS_TOKEN_EXPIRE_MINUTES)
 
     access_token = oauth2.create_access_token(
         data={"sub": str(user.id)},
